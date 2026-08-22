@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VIVEKANANDAR TNPSC CENTRE</title>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Noto Sans Tamil', 'Inter', sans-serif; }
+    .option { transition: all 0.3s ease; border: 2px solid rgba(255,255,255,0.2); }
+    .option:hover { transform: translateX(8px); background-color: rgb(129 140 248 / 0.15); }
+    .option.selected { background-color: rgb(99 102 241 / 0.25); border-color: #6366f1; }
+    .progress-container { height: 10px; background: rgba(255,255,255,0.1); border-radius: 9999px; overflow: hidden; }
+    .progress-bar { height: 100%; background: linear-gradient(to right, #6366f1, #a855f7); transition: width 0.4s ease; }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-950 via-purple-950 to-violet-950 text-white min-h-screen">
+  <div class="max-w-6xl mx-auto p-6">
+    <!-- LOGIN -->
+    <div id="login-block">
+      <div class="max-w-md mx-auto bg-white/15 backdrop-blur-xl p-10 rounded-3xl border border-white/20 mt-20 shadow-2xl">
+        <h2 class="text-3xl font-semibold text-center mb-8">உள்நுழைக</h2>
+        <div class="space-y-6">
+          <input type="text" id="username" placeholder="பயனர் பெயர்" class="w-full px-6 py-5 bg-white/10 border border-white/30 rounded-2xl focus:outline-none focus:border-indigo-400 text-lg">
+          <div class="relative">
+            <input type="password" id="password" placeholder="கடவுச்சொல்" class="w-full px-6 py-5 bg-white/10 border border-white/30 rounded-2xl focus:outline-none focus:border-indigo-400 text-lg">
+            <button onclick="togglePassword()" class="absolute right-6 top-1/2 -translate-y-1/2 text-2xl">👁️</button>
+          </div>
+          <button onclick="handleLogin()" class="w-full py-5 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl font-semibold text-xl shadow-lg hover:opacity-90 transition">உள்நுழை</button>
+        </div>
+        <p id="login-error" class="text-red-400 text-center mt-6 font-medium hidden">❌ தவறான விபரங்கள்!</p>
+      </div>
+    </div>
+    <!-- QUIZ -->
+    <div id="quiz-block" class="hidden">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-3xl font-bold">TNPSC WEEKLY TEST</h2>
+        <div class="flex items-center gap-6">
+          <div id="timer" class="bg-white/10 px-6 py-2 rounded-xl text-xl font-mono font-bold">60:00</div>
+          <div class="text-sm bg-white/10 px-4 py-2 rounded-xl">கேள்வி <span id="q-no" class="font-bold text-indigo-400">1</span>/100</div>
+        </div>
+      </div>
+      <div class="mb-8 progress-container">
+        <div id="progress-bar" class="progress-bar w-0"></div>
+      </div>
+      <div class="bg-[#2a1b4a] rounded-3xl p-8 shadow-2xl border border-white/10">
+        <p id="question-text" class="text-2xl mb-8 leading-relaxed"></p>
+        <div id="options" class="space-y-4"></div>
+      </div>
+      <div class="flex justify-end mt-8">
+        <button id="next-btn" onclick="nextQuestion()"
+                class="px-10 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl font-semibold text-lg disabled:opacity-50 disabled:cursor-not-allowed shadow-lg">
+          அடுத்து →
+        </button>
+      </div>
+    </div>
+    <!-- RESULT -->
+    <div id="result-block" class="hidden">
+      <div class="max-w-3xl mx-auto bg-white/15 backdrop-blur-xl rounded-3xl p-12 text-center shadow-2xl border border-white/20">
+        <h2 class="text-4xl font-bold mb-6">தேர்வு முடிவு</h2>
+        <div id="score-circle" class="mx-auto w-64 h-64 rounded-full border-[14px] border-emerald-400 flex items-center justify-center text-7xl font-bold mb-10 relative shadow-inner">
+          <div class="text-center">
+            <div id="score-text" class="text-6xl">0</div>
+            <div class="text-base text-emerald-200">/ 100</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-6">
+          <div class="bg-white/10 p-6 rounded-2xl border border-white/10">
+            <p id="correct-count" class="text-5xl font-bold text-emerald-400">0</p>
+            <p class="text-emerald-200 mt-2">சரி</p>
+          </div>
+          <div class="bg-white/10 p-6 rounded-2xl border border-white/10">
+            <p id="wrong-count" class="text-5xl font-bold text-rose-400">0</p>
+            <p class="text-rose-200 mt-2">தவறு</p>
+          </div>
+          <div class="bg-white/10 p-6 rounded-2xl border border-white/10">
+            <p id="time-taken" class="text-5xl font-bold text-amber-300">60:00</p>
+            <p class="text-amber-200 mt-2">நேரம்</p>
+          </div>
+        </div>
+        <button onclick="downloadUserResult()" class="mt-10 px-10 py-5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 rounded-3xl font-semibold flex items-center gap-3 mx-auto text-lg shadow-xl transition">
+          <i class="fas fa-download"></i> முழு விடை மதிப்பாய்வுடன் PDF பதிவிறக்கு
+        </button>
+      </div>
+    </div>
+    <!-- ADMIN DASHBOARD -->
+    <div id="admin-block" class="hidden">
+      <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-8 border border-white/20 shadow-2xl">
+        <div class="flex justify-between items-center mb-8 flex-wrap gap-4">
+          <h2 class="text-4xl font-bold flex items-center gap-3">
+            <i class="fas fa-chart-bar"></i> அட்மின் கண்காணிப்பு பலகை
+          </h2>
+          <div class="flex gap-3 flex-wrap">
+            <button onclick="fetchAdminData()" class="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-2xl font-semibold flex items-center gap-2 shadow-lg transition">
+              <i class="fas fa-sync"></i> புதுப்பி
+            </button>
+            <button onclick="downloadAllResultsFullPDF()" class="px-6 py-3 bg-violet-600 hover:bg-violet-500 rounded-2xl font-semibold flex items-center gap-2 shadow-lg transition">
+              <i class="fas fa-download"></i> அனைத்து முடிவுகளும்
+            </button>
+            <a href="https://console.firebase.google.com/project/tnpsxc/database/tnpsxc-default-rtdb/data" target="_blank" class="px-6 py-3 bg-orange-600 hover:bg-orange-500 rounded-2xl font-semibold flex items-center gap-2 shadow-lg transition">
+              <i class="fas fa-external-link-alt"></i> Firebase Console
+            </a>
+          </div>
+        </div>
+        <div id="admin-stats" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10"></div>
+        <div class="bg-white/5 rounded-3xl p-6 overflow-x-auto border border-white/10">
+          <table class="w-full">
+            <thead>
+              <tr class="text-indigo-300 border-b border-white/10">
+                <th class="text-left py-4">மாணவர் பெயர்</th>
+                <th class="text-left py-4">Username</th>
+                <th class="text-center py-4">மதிப்பெண்</th>
+                <th class="text-center py-4">சரி</th>
+                <th class="text-center py-4">தவறு</th>
+                <th class="text-center py-4">நேரம்</th>
+                <th class="text-center py-4">பதிவிறக்கு</th>
+              </tr>
+            </thead>
+            <tbody id="admin-tbody" class="text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+<script>
+  // ==================== FIREBASE CONFIG ====================
+  firebase.initializeApp({
+    apiKey: "AIzaSyAVqXU4464Bgn63h1fGazUVBB1YlLotZGc",
+    authDomain: "tnpsxc.firebaseapp.com",
+    databaseURL: "https://tnpsxc-default-rtdb.firebaseio.com",
+    projectId: "tnpsxc",
+    storageBucket: "tnpsxc.firebasestorage.app",
+    messagingSenderId: "1056191651019",
+    appId: "1:1056191651019:web:386a56ef56a988556f4f4e",
+    measurementId: "G-X5LLV3RYG3"
+  });
+  const db = firebase.database();
+  const USERS = {
+    "Bharathi_": { pass: "bharathi123", name: "பாரதி" },
+    "Uma_parvathi": { pass: "uma123", name: "உமா பார்வதி" },
+    "student3": { pass: "stud123", name: "மாணவர் 3" },
+    "Ammu_": { pass: "Ammu@123", name: "அம்மு" },
+    "admin": { pass: "admin123", name: "அட்மின்" }
+  };
+  let currentUser = null;
+  let currentIndex = 0;
+  let answers = [];
+  let timerInterval;
+  let timeLeft = 3600; // 60 minutes
+  // ==================== QUESTIONS (100) ====================
+  const questions = [
+  { "question": "1. நாமக்கல் கவிஞர் வெ. ராமலிங்கம்பிள்ளை பிறந்த ஊர் எது?", "options": ["A) சேலம்", "B) மோகனூர்", "C) நாமக்கல்", "D) ஈரோடு"], "answer": 1 },
+  { "question": "2. பாரதியாருக்கு 'மகாகவி' பட்டம் அளித்தவர் யார்?", "options": ["A) இராமாசுவாமி ஐய்யங்கார்", "B) பரலி சு. நெல்லையப்பர்", "C) சுப்பிரமணிய ஐயர்", "D) வ.ரா."], "answer": 0 },
+  { "question": "3. தந்தை பெரியாரின் இயற்பெயர் என்ன?", "options": ["A) இராமசாமி", "B) வேங்கடப்பர்", "C) கண்ணதாசன்", "D) ஈ.வெ.கி. சம்பத்"], "answer": 0 },
+  { "question": "4. அண்ணல் அம்பேத்கரின் இயற்பெயர் என்ன?", "options": ["A) பீமாராவ్ ராம்ஜி", "B) இராமசாமி", "C) இரம்தேவ் சாக்பால்", "D) பீமாராவ் சாக்பால்"], "answer": 0 },
+  { "question": "5. மூவலூர் ராமாமிர்தம் அம்மையாரை 'தமிழகத்தின் அன்னிபெசண்ட்' என்று அழைத்தவர் யார்?", "options": ["A) தந்தை பெரியார்", "B) அறிஞர் அண்ணா", "C) திரு. வி. க.", "D) பாரதியார்"], "answer": 1 },
+  { "question": "6. உலக பூமி தினம் எந்த நாளில் கொண்டாடப்படுகிறது?", "options": ["A) மார்ச் 22", "B) ஏப்ரல் 22", "C) மே 22", "D) ஜூன் 22"], "answer": 1 },
+  { "question": "7. 'கனகச்சுனை' என்னும் சொல்லைப் பிரித்து எழுதக் கிடைப்பது எது?", "options": ["A) கனகச் + சுனை", "B) கனக + சுனை", "C) கனகம் + சுனை", "D) கனம் + சுனை"], "answer": 2 },
+  { "question": "8. தமிழக அரசின் முதல் அரசவைக் கவிஞராக நாமக்கல் கவிஞர் நியமிக்கப்பட்ட ஆண்டு எது?", "options": ["A) 1942", "B) 1947", "C) 1949", "D) 1950"], "answer": 2 },
+  { "question": "9. பாரதியாரின் அரசியல் குரு யார்?", "options": ["A) நிவேதிதாதேவி", "B) திலகர்", "C) வா.ரா.", "D) அரவிந்த கோஷ்"], "answer": 1 },
+  { "question": "10. பெரியார் சாதி ஏற்றத்தாழ்வுகளையும், மத வேறுப்பாட்டையும் அகற்றுவதற்காக உருவாக்கிய சங்கம் எது?", "options": ["A) சுயமரியாதை இயக்கம்", "B) பகுத்தறிவாளர்கள் சங்கம்", "C) திராவிடர் கழகம்", "D) சமத்துவ சங்கம்"], "answer": 1 },
+  { "question": "11. அம்பேத்கர் பிறந்த ஊர் எந்த மாநிலத்தைச் சேர்ந்தது?", "options": ["A) தமிழ்நாடு", "B) மகாராஷ்டிரம்", "C) குஜராத்", "D) பீகார்"], "answer": 1 },
+  { "question": "12. மயிலாடுதுறையில் தேவதாசி ஒழிப்பு முறைக்காக போராட்டம் நடத்தியவர் யார்?", "options": ["A) டாக்டர் முத்துலட்சுமி ரெட்டி", "B) மூவலூர் ராமாமிர்தம் அம்மையார்", "C) வேருக்கு நீர் அம்மையார்", "D) அன்னிபெசண்ட்"], "answer": 1 },
+  { "question": "13. புகழ்பெற்ற லாகூர் காங்கிரஸ் மாநாடு எந்த ஆண்டு நடைபெற்றது?", "options": ["A) 1927", "B) 1929", "C) 1930", "D) 1931"], "answer": 1 },
+  { "question": "14. 'மட்டுமல்ல' என்னும் சொல்லைப் பிரித்து எழுதக் கிடைப்பது எது?", "options": ["A) மட்டு + அல்ல", "B) மட்டம் + அல்ல", "C) மட்டு + அல்ல (அ) மட்டு + அல்ல", "D) மட்டும் + அல்ல"], "answer": 2 },
+  { "question": "15. நாமக்கல் கவிஞர் இயற்றிய முதல் கவிதையான 'வந்தே மாதரம்' வெளிவந்த ஆண்டு எது?", "options": ["A) 1905", "B) 1922", "C) 1930", "D) 1942"], "answer": 1 },
+  { "question": "16. பாரதியாரின் ஞான குரு யார்?", "options": ["A) திலகர்", "B) சுவாமி விவேகானந்தர்", "C) நிவேதிதாதேவி", "D) மகாத்மா காந்தி"], "answer": 2 },
+  { "question": "17. சுயமரியாதை இயக்கம் தொடங்கப்பட்ட ஆண்டு எது?", "options": ["A) 1920", "B) 1925", "C) 1930", "D) 1938"], "answer": 1 },
+  { "question": "18. அம்பேத்கருக்கு 'அம்பேத்கர்' என்ற பெயரைச் சூட்டிய ஆசிரியரின் பெயர் என்ன?", "options": ["A) இராமசாமி", "B) இரம்தேவ் சாக்பால்", "C) அம்பேத்கர்", "D) (குறிப்பிடப்படவில்லை - ஆசிரியரின் பெயர்)"], "answer": 2 },
+  { "question": "19. ஏழைப் பெண்களுக்குத் திருமண உதவித்திட்டத்தை தமிழக அரசு யாருடைய பெயரில் 1989-ல் அறிவித்தது?", "options": ["A) டாக்டர் முத்துலட்சுமி ரெட்டி", "B) மூவலூர் ராமாமிர்தம் அம்மையார்", "C) அன்னிபெசண்ட்", "D) தையல்நாயகி அம்மையார்"], "answer": 1 },
+  { "question": "20. பத்திரிக்கை சுதந்திர நாள் எந்த தேதியில் அனுசரிக்கப்படுகிறது?", "options": ["A) ஏப்ரல் 3", "B) மே 3", "C) மே 12", "D) மே 31"], "answer": 1 },
+  { "question": "21. 'அக்களத்து' என்ற சொல்லைப் பிரித்து எழுதக் கிடைப்பது எது?", "options": ["A) அ + களத்து", "B) அக் + களத்து", "C) அக்க + அளவு", "D) அம் + களத்து"], "answer": 1 },
+  { "question": "22. \"திலகர் விதைத்த வித்து பாரதியாக முளைத்தது, காந்தி தூவிய விதை நாமக்கல் கவிஞராக தோன்றியது\" என்று கூறியவர் யார்?", "options": ["A) தந்தை பெரியார்", "B) அறிஞர் அண்ணா", "C) இராஜாஜி", "D) திரு. வி. க."], "answer": 2 },
+  { "question": "23. பாரதியார் தனது எந்த வயதில் எட்டயபுர புலவரால் 'பாரதி' என்ற பட்டத்தைப் பெற்றார்?", "options": ["A) 10-வது வயதில்", "B) 11-வது வயதில்", "C) 16-வது வயதில்", "D) 18-வது வயதில்"], "answer": 1 },
+  { "question": "24. பெரியாருக்கு 'வைக்கம் வீரர்' என்ற பட்டம் வழங்கப்பட்ட ஆண்டு?", "options": ["A) 1921", "B) 1924", "C) 1925", "D) 1930"], "answer": 1 },
+  { "question": "25. மகாத்மா குளத்தில் தண்ணீர் எடுக்கும் போராட்டத்தை அம்பேத்கர் நடத்திய ஆண்டு எது?", "options": ["A) 1920 மார்ச் 20", "B) 1927 மார்ச் 20", "C) 1930 மார்ச் 20", "D) 1946 மார்ச் 20"], "answer": 1 },
+  { "question": "26. இந்தியாவின் முதல் பெண் மருத்துவர் யார்?", "options": ["A) மேரி கியூரி", "B) டாக்டர் முத்துலட்சுமி ரெட்டி", "C) மூவலூர் ராமாமிர்தம் அம்மையார்", "D) சரோஜினி நாயுடு"], "answer": 1 },
+  { "question": "27. உப்பு சத்தியாகிரகம் அல்லது சட்ட மறுப்பு இயக்கம் தொடங்கப்பட்ட ஆண்டு எது?", "options": ["A) 1929", "B) 1930", "C) 1931", "D) 1932"], "answer": 1 },
+  { "question": "28. 'வாசலெல்லாம்' என்னும் சொல்லைப் பிரித்து எழுதக் கிடைப்பது எது?", "options": ["A) வாசல் + எல்லாம்", "B) வாசல் + எலாம்", "C) வாசம் + எல்லாம்", "D) வாசு + எல்லாம்"], "answer": 0 },
+  { "question": "29. நாமக்கல் கவிஞர் கோவிந்தராஜூ ஜெயங்கராடன் சேர்ந்து நடத்திய இதழின் பெயர் என்ன?", "options": ["A) யோக மித்திரன்", "B) லோகமித்திரன்", "C) குடியரசு", "D) நவநீதம்"], "answer": 1 },
+  { "question": "30. பாரதியார் எந்த ஆண்டு பகவத் கீதையை தமிழில் மொழிபெயர்த்துள்ளார்?", "options": ["A) 1908", "B) 1910", "C) 1912", "D) 1915"], "answer": 2 },
+  { "question": "31. பெரியாருக்கு 'பெரியார்' என்னும் பட்டத்தை வழங்கியவர் யார்?", "options": ["A) ஈ.வெ.கி. சம்பத்", "B) அண்ணாதுரை", "C) எஸ். தர்மாம்பாள்", "D) மூவலூர் ராமாமிர்தத்தம்மாள்"], "answer": 2 },
+  { "question": "32. இந்திய அரசியலமைப்புச் சட்டத்தை உருவாக்கிய குழுவில் எத்தனை உறுப்பினர்கள் கொண்ட குழுவின் தலைவராக அம்பேத்கர் விளங்கினார்?", "options": ["A) ஐந்து (5) பேர்", "B) ஆறு (6) பேர்", "C) ஏழு (7) பேர்", "D) ஒன்பது (9) பேர்"], "answer": 2 },
+  { "question": "33. அனைத்து இந்திய பெண்கள் மாநாட்டை 1930-ல் எங்கு வைத்து டாக்டர் முத்துலட்சுமி ரெட்டி நடத்தினார்?", "options": ["A) சென்னை", "B) பூனே", "C) புதுக்கோட்டை", "D) மதுரை"], "answer": 1 },
+  { "question": "34. உலக செவிலியர் தினம் எந்த நாளில் கடைபிடிக்கப்படுகிறது?", "options": ["A) மே 3", "B) மே 12", "C) மே 15", "D) மே 31"], "answer": 1 },
+  { "question": "35. 'பாலாடை' - இச்சச்சொல்லுக்குரிய புணர்ச்சி எது?", "options": ["A) இயல்பு", "B) தோன்றல்", "C) திரிதல்", "D) கெடுதல்"], "answer": 1 },
+  { "question": "36. திரைப்படமாக எடுக்கப்பட்ட நாமக்கல் கவிஞரின் புதினம் எது?", "options": ["A) தமிழன் இதயம்", "B) சங்கொலி", "C) மலைக்கள்ளன்", "D) என் கதை"], "answer": 2 },
+  { "question": "37. தமிழில் தோன்றிய முதல் உரைநடைக் காவியம் எது?", "options": ["A) ஞானரதம்", "B) பாஞ்சாலி சபதம்", "C) சந்திரிகையின் கதை", "D) தராசு"], "answer": 0 },
+  { "question": "38. ஐக்கிய நாடுகள் சபையின் யுனெஸ்கோ (UNESCO) நிறுவனம் பெரியாருக்கு சமூக சீர்திருத்த செயல்பாடுகளுக்காக விருது வழங்கிய ஆண்டு எது?", "options": ["A) 1965", "B) 1970", "C) 1973", "D) 1978"], "answer": 1 },
+  { "question": "39. மக்கள் கல்வி கழகம் தோற்றுவிக்கப்பட்ட ஆண்டு எது?", "options": ["A) 1930", "B) 1940", "C) 1946", "D) 1950"], "answer": 2 },
+  { "question": "40. சென்னை அடையாறில் புற்றுநோய் மருத்துவமனையை (புற்றுநோய் ஆராய்ச்சி நிலையம்) தொடங்கப்பட்ட ஆண்டு எது?", "options": ["A) 1929", "B) 1930", "C) 1949", "D) 1955"], "answer": 2 },
+  { "question": "41. முதல் வட்டமேசை மாநாடு நடைபெற்ற ஆண்டு எது?", "options": ["A) 1929", "B) 1930", "C) 1931", "D) 1932"], "answer": 1 },
+  { "question": "42. 'சீவனில்லாமல்' என்னும் சொல்லைப் பிரித்து எழுதக் கிடைப்பது எது?", "options": ["A) சீவ + நில்லாமல்", "B) சீவன் + நில்லாமல்", "C) சீவன் + இல்லாமல்", "D) சீவ + இல்லாமல்"], "answer": 2 },
+  { "question": "43. நாமக்கல் கவிஞர் எழுதிய மொழிபெயர்ப்பு நூலின் பெயர் என்ன?", "options": ["A) காந்திய அரசியல்", "B) கம்பரும் வால்மீகியும்", "C) இசைத் தமிழ்", "D) காந்திய அஞ்சலி"], "answer": 0 },
+  { "question": "44. பாரதியார் எந்த ஆண்டு 'சக்கரவர்த்தினி' என்னும் இதத்தைத் தொடங்கினார்?", "options": ["A) 1901", "B) 1905", "C) 1907", "D) 1909"], "answer": 1 },
+  { "question": "45. நடுவண் அரசு பெரியாரின் அஞ்சல் தலையை வெளியிட்ட ஆண்டு எது?", "options": ["A) 1970", "B) 1973", "C) 1978", "D) 1980"], "answer": 2 },
+  { "question": "46. 'இந்தியாவின் தேசிய பங்கு வீதம்' என்ற பொருளாதார நூலை எழுதியவர் யார்?", "options": ["A) பண்டித ஜவஹர்லால் நேரு", "B) மகாத்மா காந்தி", "C) அண்ணல் அம்பேத்கர்", "D) தந்தை பெரியார்"], "answer": 2 },
+  { "question": "47. சென்னை அடையாறில் டாக்டர் முத்துலட்சுமி ரெட்டியால் தொடங்கப்பட்ட 'அவ்வை இல்லம்' எந்த ஆண்டு தொடங்கப்பட்டது?", "options": ["A) 1929", "B) 1930", "C) 1949", "D) 1968"], "answer": 1 },
+  { "question": "48. காந்தி-இர்வின் ஒப்பந்தம் கையெழுத்தான ஆண்டு எது?", "options": ["A) 1930", "B) 1931", "C) 1932", "D) 1933"], "answer": 1 },
+  { "question": "49. 'வெல்' என்ற வேர்ச்சொல்லின் வினையாலணையும் பெயர் யாது?", "options": ["A) வென்று வந்தான்", "B) வென்றவன்", "C) வெற்றிபெற்ற", "D) வெற்றிபெறும்"], "answer": 1 },
+  { "question": "50. மத்திய அரசு நாமக்கல் கவிஞருக்கு வழங்கிய விருது எது?", "options": ["A) பத்ம விபூஷன்", "B) பத்மபூஷன்", "C) பத்மஸ்ரீ", "D) சாகித்திய அகாடமி விருது"], "answer": 1 },
+  { "question": "51. பாரதியாரின் முதல் கவிதை நூல் 'சுதேச கீதங்கள்' எந்த ஆண்டு வெளியிடப்பட்டது?", "options": ["A) 1907", "B) 1909", "C) 1910", "D) 1912"], "answer": 1 },
+  { "question": "52. 'தமிழ்நாட்டின் ரூசோ' என அழைக்கப்படுபவர் யார்?", "options": ["A) அறிஞர் அண்ணா", "B) தந்தை பெரியார்", "C) பாரதிதாசன்", "D) திரு. வி. க."], "answer": 1 },
+  { "question": "53. ஆசியக்கண்டத்திலேயே மிகப்பெரிய தனியார் நூலகத்தை அமைத்த பெருமை யாரைச் சாரும் என்று நேரு கூறினார்?", "options": ["A) அண்ணல் அம்பேத்கர்", "B) தந்தை பெரியார்", "C) காந்தியடிகள்", "D) இராஜாஜி"], "answer": 0 },
+  { "question": "54. மேரி கியூரி பிறந்த நாடு எது?", "options": ["A) பிரான்சு", "B) போலந்து", "C) ஜெர்மனி", "D) இங்கிலாந்து"], "answer": 1 },
+  { "question": "55. உலக குடும்ப தினம் எந்த தேதியில் கொண்டாடப்படுகிறது?", "options": ["A) மே 3", "B) மே 12", "C) மே 15", "D) மே 31"], "answer": 2 },
+  { "question": "56. 'உறுகண்' என்ற சொல்லின் வேர்ச்சொல் கண்டறிக?", "options": ["A) உற்", "B) உறு", "C) உறை", "D) உறுதல்"], "answer": 1 },
+  { "question": "57. நாமக்கல் கவிஞர் வெ. ராமலிங்கம்பிள்ளை எழுதிய சுயசரிதை நூலின் பெயர் என்ன?", "options": ["A) மலைக்கள்ளன்", "B) தமிழன் இதயம்", "C) என் கதை", "D) பிரார்த்தனை"], "answer": 2 },
+  { "question": "58. மதுரையிலிருந்து வெளிவந்த 'விவேகபானு' என்னும் இதழில் பாரதியின் எந்தப் பாடல் முதன்முதலாக வெளிவந்தது?", "options": ["A) பாப்பா பாட்டு", "B) தனிமை இரக்கம்", "C) குயில் பாட்டு", "D) கண்ணன் பாட்டு"], "answer": 1 },
+  { "question": "59. பெரியார் நடத்திய இதழ்களில் கீழ்க்கண்டவற்றுள் எவை அடங்கும்?", "options": ["A) குடிஅரசு, விடுதலை", "B) திராவிடம், ரிவோல்ட்", "C) உண்மை, பெரியார்", "D) சுதேசமித்திரன், இந்தியா"], "answer": 1 },
+  { "question": "60. இந்திய அரசு அண்ணல் அம்பேத்கருக்கு 'பாரத ரத்னா' (இந்திய மாமணி) விருது வழங்கி பெருமைப்படுத்திய ஆண்டு எது?", "options": ["A) 1981", "B) 1985", "C) 1990", "D) 1995"], "answer": 2 },
+  { "question": "61. மேரி கியூரி மற்றும் அவரது கணவர் பியூரி கியூரியும் இணைந்து முதலில் கண்டுபிடித்த தனிமம் எது?", "options": ["A) ரேடியம்", "B) பொலோனியம்", "C) யுரேனியம்", "D) தோரியம்"], "answer": 1 },
+  { "question": "62. பகத்சிங் தூக்கிலிடப்பட்ட மற்றும் இரண்டாம் வட்டமேசை மாநாடு நடைபெற்ற ஆண்டு எது?", "options": ["A) 1929", "B) 1930", "C) 1931", "D) 1932"], "answer": 2 },
+  { "question": "63. கா - எனும் ஓரெழுத்து ஒரு மொழியின் பொருள் என்ன?", "options": ["A) அரசன்", "B) காற்று", "C) துலாக்கோல்", "D) மயில்"], "answer": 2 },
+  { "question": "64. நாமக்கல் கவிஞர் முதன்முதலாக வரைந்த ஓவியம் யார் தொடர்புடையது?", "options": ["A) மகாத்மா காந்தி", "B) இராமகிருஷ்ண பரமஹம்சர்", "C) இராஜாஜி", "D) பால கங்காதர திலகர்"], "answer": 1 },
+  { "question": "65. பாரதியார் எந்த ஆங்கிலக் கவிஞர் மீது கொண்ட ஈடுபாட்டால் 'ஷெல்லிதாசன்' என்னும் புனைப்பெயரில் கவிதைகள் புனைந்தார்?", "options": ["A) ஜான் கீட்ஸ்", "B) வில்லியம் வேர்ட்ஸ்வொர்த்", "C) ஷெல்லி", "D) வால்ட் விட்மன்"], "answer": 2 },
+  { "question": "66. பெண்களை மனிதப் பிறவிகளாக நடமாட வேண்டுமானால், முதலில் எதை விட்டு வெளியேற்ற வேண்டும் என்று பெரியார் கூறினார்?", "options": ["A) வீட்டை", "B) அடுப்பங்கரையை", "C) கிராமத்தை", "D) அலுவலகத்தை"], "answer": 1 },
+  { "question": "67. முபையில் அம்பேத்கர் முயற்சியால் உருவான கல்வி நிலையம் எது?", "options": ["A) எல்பின்ஸ்டன் கல்வி நிலையம்", "B) சித்தார்த்தா கல்வி நிலையம்", "C) கொலம்பியா கல்வி நிலையம்", "D) மக்கள் கல்வி நிலையம்"], "answer": 1 },
+  { "question": "68. மேரி கியூரி முதன்முதலில் நோபல் பரிசு பெற்ற ஆண்டு மற்றும் துறை எது?", "options": ["A) 1903, இயற்பியல்", "B) 1911, வேதியியல்", "C) 1903, வேதியியல்", "D) 1911, இயற்பியல்"], "answer": 0 },
+  { "question": "69. உலக புகையிலை எதிர்ப்பு தினம் எந்த நாளில் அனுசரிக்கப்படுகிறது?", "options": ["A) மே 3", "B) மே 12", "C) மே 15", "D) மே 31"], "answer": 3 },
+  { "question": "70. சரியான பொருள் தரும் ஓரெழுத்து ஒரு மொழியைத் தேர்க?", "options": ["A) பை - அச்சம்", "B) பா - தொண்டி", "C) மை - மலடு", "D) மா - மேலிடம்"], "answer": 2 },
+  { "question": "71. 1930-ல் வேதாரண்யம் உப்புச்சத்தியாக்கிரகத்தின் போது நாமக்கல் கவிஞர் பாடிய புகழ்பெற்ற வரி எது?", "options": ["A) தமிழன் என்றோர் இனம் உண்டு", "B) கத்தியின்றி ரத்தமின்றி யுத்தமொன்று வருகுது", "C) கைத்தொழில் ஒன்றைக் கற்றுக்கொள்", "D) காந்திய மறக்காதே - என்றும் சாந்தியை இழக்காதே"], "answer": 1 },
+  { "question": "72. பாரதியாருக்கு 'செந்தமிழ்த் தேனி சிந்துக்குத் தந்தை' என்ற புகழாரத்தைச் சூட்டியவர் யார்?", "options": ["A) நாமக்கல் கவிஞர்", "B) பாரதிதாசன்", "C) கவிமணி", "D) திரு. வி. க."], "answer": 1 },
+  { "question": "73. \"பெண்களே சமூகத்தின் கண்கள்\" என்று கூறியவர் யார்?", "options": ["A) பாரதியார்", "B) தந்தை பெரியார்", "C) பாரதிதாசன்", "D) அண்ணாதுரை"], "answer": 1 },
+  { "question": "74. \"செலவும் உழைப்பும் இல்லாத கல்வி களநிலம்; உழைப்பும், கல்வியும் அற்ற செல்வம் மிருகத்தனம்\" என்று கூறியவர் யார்?", "options": ["A) தந்தை பெரியார்", "B) அண்ணல் அம்பேத்கர்", "C) பாரதியார்", "D) அறிஞர் அண்ணா"], "answer": 1 },
+  { "question": "75. மேரி கியூரி இரண்டாவது முறையாக நோபல் பரிசு பெற்ற ஆண்டு எது?", "options": ["A) 1903", "B) 1911", "C) 1935", "D) 1934"], "answer": 1 },
+  { "question": "76. பூனா ஒப்பந்தம் மற்றும் வகுப்புவாத அறிக்கை வெளியிடப்பட்ட ஆண்டு எது?", "options": ["A) 1930", "B) 1931", "C) 1932", "D) 1935"], "answer": 2 },
+  { "question": "77. சேரர்களின் தலைநகரம் எது?", "options": ["A) காஞ்சி", "B) வஞ்சி", "C) தொண்டி", "D) முசிறி"], "answer": 1 },
+  { "question": "78. தமிழக அரசின் தலைமைச் செயலக பத்துமாடி கட்டிடத்திற்கு யாருடைய பெயர் சூட்டப்பட்டுள்ளது?", "options": ["A) பாரதியார்", "B) நாமக்கல் கவிஞர்", "C) திரு. வி. க.", "D) வ.உ.சிதம்பரனார்"], "answer": 1 },
+  { "question": "79. பாரதியார் பல்கலைக்கழகம் கோயம்புத்தூரில் எப்போது நிறுவப்பட்டது?", "options": ["A) 1947", "B) 1950", "C) 1982", "D) 1991"], "answer": 2 },
+  { "question": "80. \"மதம் மனிதனை மிருகமாக்கும்! சாதி மனிதனைச் சங்கடையடிக்கும்!\" என்ற வரிகளுடன் தொடர்புடையவர் யார்?", "options": ["A) பாரதியார்", "B) பெரியார்", "C) அம்பேத்கர்", "D) காந்தியடிகள்"], "answer": 1 },
+  { "question": "81. \"சமுதாயமென்னும் மரத்தின் வேரை சாதி புழுக்கள் அரித்து விடக்கூடாது\" எனக் கூறியவர் யார்?", "options": ["A) தந்தை பெரியார்", "B) அண்ணல் அம்பேத்கர்", "C) காந்தியடிகள்", "D) ஜோதிராவ் பூலே"], "answer": 1 },
+  { "question": "82. தேவதாசி முறை ஒழிப்பில் டாக்டர் முத்துலட்சுமி ரெட்டி கொண்டிருந்த ஈடுபாட்டின் காரணமாக எந்த ஆண்டு தமிழக சட்டமன்ற மேலவை உறுப்பினராக நியமனம் செய்யப்பட்டார்?", "options": ["A) 1925", "B) 1929", "C) 1930", "D) 1949"], "answer": 1 },
+  { "question": "83. \"ஆன்பொருநை\" என்று அழைக்கப்படும் ஆறு எது?", "options": ["A) காவிரி", "B) பவானி", "C) நொய்யல்", "D) அமராவதி"], "answer": 3 },
+  { "question": "84. 1924 முதல் 1938 வரை சென்னை காங்கிரஸ் மகா சபையின் போது நாமக்கல் கவிஞர் எவ்வாறு பாராட்டப்பெற்றார்?", "options": ["A) ஆஸ்தான கவிஞர்", "B) காந்தி கவிஞர்", "C) காங்கிரஸ் புலவர்", "D) முத்தமிழ் வித்தகர்"], "answer": 2 },
+  { "question": "85. பாரதியாரின் வசன கவிதைகள் எந்தக் கவிஞர்களின் கவிதைகளோடு ஒப்பத்தக்கவை?", "options": ["A) ஷெல்லி மற்றும் கீட்ஸ்", "B) வால்ட் விட்மன், கலீல் ஜிப்ரான்", "C) மில்டன் மற்றும் சேக்சியர்", "D) வோர்ட்ஸ்வொர்த் மற்றும் கோல்7ரிக்"], "answer": 1 },
+  { "question": "86. \"தொண்டு செய்து பழுத்த பழம் தூயதாடி மார்பில் விழும் மண்டைச்சூர்பை உலகு தொழும் மனைக்குகையில் சிறுத்தை எழும்\" எனப் பெரியாரைப் பற்றி பாடியவர் யார்?", "options": ["A) பாரதியார்", "B) பாரதிதாசன்", "C) வாணிதாசன்", "D) சுரதா"], "answer": 1 },
+  { "question": "87. \"உலகத்தலைவர்களில் ஒருவர், பகுத்தறிவுச் செம்மல், ஆராய்ச்சியின் சிகரம்...\" என அம்பேத்கரைப் புகழ்ந்தவர் யார்?", "options": ["A) நேரு", "B) பெரியார்", "C) இராஜேந்திரப் பிரசாத்", "D) காந்தியடிகள்"], "answer": 1 },
+  { "question": "88. டாக்டர் முத்துலட்சுமி ரெட்டி தொடங்கிய புற்றுநோய் ஆராய்ச்சி மையத்திற்கு அடிக்கல் நாட்டியவர் யார்?", "options": ["A) மகாத்மா காந்தி", "B) ஜவஹர்லால் நேரு", "C) அறிஞர் அண்ணா", "D) காமராசர்"], "answer": 1 },
+  { "question": "89. எம்.ஜி.ஆர். கல்வி பயின்ற ஊர் எது?", "options": ["A) கண்டி", "B) கும்பகோணம்", "C) சென்னை", "D) மதுரை"], "answer": 0 },
+  { "question": "90. நாமக்கல் கவிஞர் எழுதிய உரைநடை நூல்களில் ஒன்று கீழே கொடுக்கப்பட்டுள்ளது. அதைக் கண்டறிக:", "options": ["A) தமிழ்த் தேன்", "B) கம்பரும் வால்மீகியும்", "C) மட்டையடி", "D) சங்'கொலி"], "answer": 1 },
+  { "question": "91. சென்னையில் 'ஜனசங்கம்' என்ற அமைப்பைத் தோற்றுவித்தவர் யார்?", "options": ["A) வ.உ.சி", "B) பாரதியார்", "C) சுப்பிரமணிய ஐயர்", "D) பரலி நெல்லையப்பர்"], "answer": 1 },
+  { "question": "92. கள் இறக்குவதைத் தடுக்க தன் தோப்பிலிருந்த அனைத்து தென்னை மரங்களையும் வெட்டி சாய்த்தவர் யார்?", "options": ["A) காந்தியடிகள்", "B) தந்தை பெரியார்", "C) காமராசர்", "D) வ.உ.சிதம்பரனார்"], "answer": 1 },
+  { "question": "93. \"ஒரு தேசத்தின் ஒற்றுமை என்பது அதன் ஆன்மீக ஒற்றுமையே\" என்று கூறியவர் யார்?", "options": ["A) அண்ணல் அம்பேத்கர்", "B) தந்தை பெரியார்", "C) ஜவஹர்லால் நேரு", "D) இராஜேந்திரப் பிரசாத்"], "answer": 0 },
+  { "question": "94. நோபல் பரிசு பெற்ற முதல் பெண்மணி யார்?", "options": ["A) இரீனா கியூரி", "B) மேரி கியூரி", "C) ரோசலின் ஃபிராங்க்ளின்", "D) அடா லவ்லேஸ்"], "answer": 1 },
+  { "question": "95. ஐந்தாம் உலகத் தமிழ்மாநாடு நடைபெற்ற இடம் எது?", "options": ["A) திருச்சி", "B) சென்னை", "C) மதுரை", "D) கோவை"], "answer": 2 },
+  { "question": "96. \"கைத்தொழில் ஒன்றைக் கற்றுக்கொள் கவலை உனக்கில்லை ஒத்துக்கொள்\" என்ற வரிகளின் சொந்தக்காரர் யார்?", "options": ["A) நாமக்கல் கவிஞர்", "B) பாரதிதாசன்", "C) கவிமணி", "D) சுரதா"], "answer": 0 },
+  { "question": "97. \"சொல்லில் உயர்வு தமிழ்ச் சொல்லே\" - அதைத்தொழுது உயர்ந்திடு பாப்பா என்று பாடியவர் யார்?", "options": ["A) பாரதிதாசன்", "B) நாமக்கல் கவிஞர்", "C) பாரதியார்", "D) கவிமணி"], "answer": 2 },
+  { "question": "98. பெரியார் சுயமாக எதை இரட்டைக் கண்களாகக் கருதினார்?", "options": ["A) கல்வியும் கேள்வியும்", "B) சுயமரியாதையும் மரியாதையும்", "C) சமத்துவமும் சகோதரத்துவமும்", "D) அறிவும் பகுத்தறிவும்"], "answer": 1 },
+  { "question": "99. \"இந்தியாவிலுள்ள இரு தலைவர்கள்: பெரியார் (தெற்கிலிருந்து வந்தவர்), அம்பேத்கர் (வடத்திலிருந்து வந்தவர்)\" என்று குறிப்பிட்டவர் யார்?", "options": ["A) நேரு", "B) அம்பேத்கர்", "C) இராஜேந்திரப் பிரசாத்", "D) (குறிப்பிடப்படவில்லை - ஆய்வாளர் கருத்து)"], "answer": 1 },
+  { "question": "100. கி.பி. 1938-ல் மொழிப்போர் பேரணியில் உரையூர் (திருச்சி) முதல் சென்னை வரை எத்தனை நாட்கள் மூவலூர் ராமாமிர்தம் அம்மையார் நடைப்பயணமாக கடந்தார்?", "options": ["A) 30 நாட்கள்", "B) 42 நாட்கள்", "C) 50 நாட்கள்", "D) 60 நாட்கள்"], "answer": 1 }
+  ];
+  // ==================== HELPER FUNCTIONS ====================
+  function preventThreeFingerTouch() {
+    document.addEventListener('touchstart', function(e) {
+      if (e.touches.length >= 3) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        alert("❌ 3 விரல் தொடுதல் அனுமதிக்கப்படவில்லை!\n\nதேர்வின் போது இது தடைசெய்யப்பட்டுள்ளது.");
+        return false;
+      }
+    }, { passive: false });
+  }
+  function togglePassword() {
+    const pwd = document.getElementById('password');
+    const btn = pwd.parentElement.querySelector('button');
+    if (pwd.type === "password") {
+      pwd.type = "text"; btn.textContent = "🙈";
+    } else {
+      pwd.type = "password"; btn.textContent = "👁️";
+    }
+  }
+  // ==================== LOGIN (FIXED) ====================
+  function handleLogin() {
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value.trim();
+    const errorEl = document.getElementById('login-error');
+    if (USERS[username] && USERS[username].pass === password) {
+      currentUser = { username, ...USERS[username] };
+      errorEl.classList.add('hidden');
+      document.getElementById('login-block').classList.add('hidden');
+      if (username === "admin") {
+        document.getElementById('admin-block').classList.remove('hidden');
+        fetchAdminData();
+      } else {
+        checkPreviousAttempt();
+      }
+    } else {
+      errorEl.classList.remove('hidden');
+    }
+  }
+  // ==================== CHECK PREVIOUS ATTEMPT (FIXED WITH ERROR HANDLING) ====================
+  function checkPreviousAttempt() {
+    db.ref('quiz_results/' + currentUser.username).once('value')
+      .then((snapshot) => {
+        if (snapshot.exists()) {
+          const data = snapshot.val();
+          if (data.answers && Array.isArray(data.answers) && data.answers.some(a => a !== null && a !== undefined)) {
+            let correct = 0;
+            data.answers.forEach((ans, i) => {
+              if (ans === questions[i].answer) correct++;
+            });
+            data.correct = correct;
+            data.incorrect = 100 - correct;
+            data.score = correct;
+            showResult(data);
+          } else {
+            startNewQuiz();
+          }
+        } else {
+          startNewQuiz();
+        }
+      })
+      .catch((error) => {
+        console.error("Firebase error:", error);
+        alert("Firebase இணைப்பில் சிக்கல். புதிய தேர்வு தொடங்கப்படுகிறது...");
+        startNewQuiz();
+      });
+  }
+  function startNewQuiz() {
+    document.getElementById('quiz-block').classList.remove('hidden');
+    answers = new Array(100).fill(null);
+    currentIndex = 0;
+    timeLeft = 3600;
+    preventMobileReload();
+    preventThreeFingerTouch();
+    startTimer();
+    loadQuestion();
+  }
+  function startTimer() {
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      const m = Math.floor(timeLeft / 60);
+      const s = timeLeft % 60;
+      document.getElementById('timer').textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+      if (timeLeft <= 0) submitQuiz();
+    }, 1000);
+  }
+  function loadQuestion() {
+    const q = questions[currentIndex];
+    document.getElementById('q-no').textContent = currentIndex + 1;
+    const progressPercent = ((currentIndex) / 100) * 100;
+    document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+    document.getElementById('question-text').textContent = q.question;
+    const container = document.getElementById('options');
+    container.innerHTML = '';
+    q.options.forEach((opt, i) => {
+      const div = document.createElement('div');
+      div.className = `option p-6 rounded-2xl border cursor-pointer text-lg ${answers[currentIndex] === i ? 'selected' : ''}`;
+      div.textContent = opt;
+      div.onclick = () => {
+        answers[currentIndex] = i;
+        saveProgress();
+        loadQuestion();
+      };
+      container.appendChild(div);
+    });
+    document.getElementById('next-btn').disabled = answers[currentIndex] === null;
+  }
+  function saveProgress() {
+    if (!currentUser) return;
+    db.ref('quiz_results/' + currentUser.username).update({
+      name: currentUser.name,
+      answers: answers,
+      timestamp: new Date().toISOString()
+    }).catch(err => console.error("Save progress error:", err));
+  }
+  function nextQuestion() {
+    if (answers[currentIndex] === null) {
+      alert("⚠️ கேள்விக்கு ஒரு விடையைத் தேர்ந்தெடுக்கவும்!");
+      return;
+    }
+    if (currentIndex < 99) {
+      currentIndex++;
+      loadQuestion();
+    } else {
+      submitQuiz();
+    }
+  }
+  function submitQuiz() {
+    clearInterval(timerInterval);
+    let correct = 0;
+    answers.forEach((ans, i) => {
+      if (ans === questions[i].answer) correct++;
+    });
+    const totalTime = 3600;
+    const usedSeconds = totalTime - timeLeft;
+    const hours = Math.floor(usedSeconds / 3600);
+    const minutes = Math.floor((usedSeconds % 3600) / 60);
+    const seconds = usedSeconds % 60;
+    const finalTime =
+      (hours > 0 ? hours + ":" : "") +
+      String(minutes).padStart(2, "0") + ":" +
+      String(seconds).padStart(2, "0");
+    const result = {
+      name: currentUser.name,
+      score: correct,
+      correct: correct,
+      incorrect: 100 - correct,
+      timeTaken: finalTime,
+      answers: answers,
+      timestamp: new Date().toISOString()
+    };
+    db.ref('quiz_results/' + currentUser.username).set(result)
+      .then(() => showResult(result))
+      .catch((err) => {
+        console.error("Submit error:", err);
+        showResult(result);
+      });
+  }
+  function showResult(res) {
+    document.getElementById('quiz-block').classList.add('hidden');
+    document.getElementById('result-block').classList.remove('hidden');
+    document.getElementById('score-text').textContent = res.score ?? res.correct ?? 0;
+    document.getElementById('correct-count').textContent = res.correct ?? 0;
+    document.getElementById('wrong-count').textContent = res.incorrect ?? (100 - (res.correct ?? 0));
+    document.getElementById('time-taken').textContent = res.timeTaken || "60:00";
+  }
+  function preventMobileReload() {
+    const isMobile = /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    if (!isMobile) return;
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey && (e.key === 'r' || e.key === 'R')) || e.key === 'F5') {
+        e.preventDefault();
+        alert("❌ மொபைல் குரோமில் ரீலோட் செய்ய முடியாது!");
+      }
+    });
+    history.pushState(null, null, location.href);
+    window.addEventListener('popstate', () => {
+      history.pushState(null, null, location.href);
+      alert("❌ பின்னோக்கி செல்ல முடியாது!");
+    });
+  }
+  // ==================== PDF FUNCTIONS ====================
+  function generateDetailedPDF(username, result) {
+    const element = document.createElement('div');
+    element.style.padding = '40px';
+    element.style.fontFamily = "'Noto Sans Tamil', sans-serif";
+    element.style.background = 'white';
+    element.style.color = '#1f2937';
+    let correctCount = 0;
+    questions.forEach((q, i) => {
+      const selected = result.answers ? result.answers[i] : null;
+      if (selected === q.answer) correctCount++;
+    });
+    const incorrectCount = 100 - correctCount;
+    let html = `
+      <h1 style="text-align:center; color:#4f46e5; font-size:28px;">VIVEKANANDAR TNPSC CENTRE</h1>
+      <h2 style="text-align:center; margin:20px 0;">திருக்குறள் முழு விடை மதிப்பாய்வு அறிக்கை</h2>
+      <div style="background:#f8fafc; padding:25px; border-radius:16px; margin-bottom:30px;">
+        <strong>மாணவர்:</strong> ${result.name} (${username})<br>
+        <strong>மதிப்பெண்:</strong> ${correctCount}/100 | சரி: ${correctCount} | தவறு: ${incorrectCount} | நேரம்: ${result.timeTaken || '60:00'}
+      </div>
+    `;
+    questions.forEach((q, i) => {
+      const selected = result.answers ? result.answers[i] : null;
+      const isCorrect = selected === q.answer;
+      html += `
+        <div style="margin-bottom:25px; padding:20px; border:2px solid ${isCorrect ? '#10b981' : '#ef4444'}; border-radius:12px;">
+          <strong>${i+1}. ${q.question}</strong><br><br>
+          <strong>மாணவர் விடை:</strong> ${selected !== null && selected !== undefined ? q.options[selected] : "—"}
+          <span style="color:${isCorrect ? '#10b981' : '#ef4444'};"> ${isCorrect ? '✅' : '❌'}</span><br>
+          ${!isCorrect ? `<strong style="color:#10b981">சரியான விடை:</strong> ${q.options[q.answer]}` : ''}
+        </div>`;
+    });
+    element.innerHTML = html;
+    const opt = { margin: 15, filename: `${result.name}_Thirukkural_Result.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4' }};
+    html2pdf().set(opt).from(element).save();
+  }
+  function downloadUserResult() {
+    db.ref('quiz_results/' + currentUser.username).once('value')
+      .then((snapshot) => {
+        if (snapshot.exists()) generateDetailedPDF(currentUser.username, snapshot.val());
+      })
+      .catch(err => alert("PDF தரவை பெற முடியவில்லை: " + err.message));
+  }
+  function downloadSingleAdminResult(username, result) {
+    generateDetailedPDF(username, result);
+  }
+  function downloadAllResultsFullPDF() {
+    db.ref('quiz_results').once('value')
+      .then((snapshot) => {
+        let allHTML = `<div style="font-family:'Noto Sans Tamil',sans-serif; padding:40px; color:#1f2937;">
+          <h1 style="text-align:center; color:#4f46e5;">VIVEKANANDAR TNPSC CENTRE</h1>
+          <h2 style="text-align:center;">திருக்குறள் - அனைத்து மாணவர்கள் முழு விவரம்</h2>`;
+        snapshot.forEach((child) => {
+          const res = child.val();
+          let cCount = 0;
+          questions.forEach((q, qi) => {
+            if (res.answers && res.answers[qi] === q.answer) cCount++;
+          });
+          allHTML += `<div style="page-break-before:always; margin-top:40px;">
+            <h3 style="color:#4f46e5;">${res.name} (${child.key}) - ${cCount}/100</h3>`;
+          questions.forEach((q, i) => {
+            const selected = res.answers ? res.answers[i] : null;
+            const isCorrect = selected === q.answer;
+            allHTML += `
+              <div style="margin:20px 0; padding:18px; border:2px solid ${isCorrect ? '#10b981' : '#ef4444'}; border-radius:10px;">
+                <strong>${i+1}. ${q.question}</strong><br><br>
+                <strong>மாணவர் விடை:</strong> ${selected !== null && selected !== undefined ? q.options[selected] : "—"}
+                <span style="color:${isCorrect ? '#10b981' : '#ef4444'};"> ${isCorrect ? '✅' : '❌'}</span><br>
+                ${!isCorrect ? `<strong style="color:#10b981">சரியான விடை:</strong> ${q.options[q.answer]}` : ''}
+              </div>`;
+          });
+        });
+        allHTML += `</div>`;
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = allHTML;
+        document.body.appendChild(tempDiv);
+        const opt = { margin: 15, filename: 'Thirukkural_All_Users_Full_Details.pdf', html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4' }};
+        html2pdf().set(opt).from(tempDiv).save().then(() => document.body.removeChild(tempDiv));
+      })
+      .catch(err => alert("அனைத்து முடிவுகளையும் பெற முடியவில்லை: " + err.message));
+  }
+  // ==================== ADMIN ====================
+  function fetchAdminData() {
+    const tbody = document.getElementById('admin-tbody');
+    tbody.innerHTML = '';
+    db.ref('quiz_results').once('value')
+      .then((snapshot) => {
+        let totalStudents = 0, totalScore = 0;
+        snapshot.forEach((child) => {
+          const res = child.val();
+          totalStudents++;
+          let correct = 0;
+          if (res.answers) {
+            res.answers.forEach((ans, qi) => {
+              if (ans === questions[qi].answer) correct++;
+            });
+          }
+          const incorrect = 100 - correct;
+          totalScore += correct;
+          const row = document.createElement('tr');
+          row.className = "border-b border-white/10 hover:bg-white/10 cursor-pointer transition";
+          row.innerHTML = `
+            <td class="py-5 font-medium">${res.name}</td>
+            <td class="py-5 text-indigo-300">${child.key}</td>
+            <td class="text-center py-5 font-bold">${correct}/100</td>
+            <td class="text-center py-5 text-emerald-400">${correct}</td>
+            <td class="text-center py-5 text-rose-400">${incorrect}</td>
+            <td class="text-center py-5 text-amber-300">${res.timeTaken || "60:00"}</td>
+            <td class="text-center py-5">
+              <button class="px-6 py-2 bg-blue-600 hover:bg-blue-500 rounded-xl text-sm font-medium shadow transition">📥 PDF</button>
+            </td>
+          `;
+          tbody.appendChild(row);
+          row.querySelector('button').addEventListener('click', (e) => {
+            e.stopImmediatePropagation();
+            downloadSingleAdminResult(child.key, res);
+          });
+        });
+        const avg = totalStudents ? (totalScore / totalStudents).toFixed(1) : 0;
+        document.getElementById('admin-stats').innerHTML = `
+          <div class="bg-white/10 p-6 rounded-3xl text-center border border-white/10">
+            <div class="text-5xl font-bold">${totalStudents}</div>
+            <div class="text-sm text-indigo-300 mt-2">மொத்த மாணவர்கள்</div>
+          </div>
+          <div class="bg-white/10 p-6 rounded-3xl text-center border border-white/10">
+            <div class="text-5xl font-bold">${avg}</div>
+            <div class="text-sm text-indigo-300 mt-2">சராசரி மதிப்பெண்</div>
+          </div>
+        `;
+      })
+      .catch(err => {
+        console.error("Admin fetch error:", err);
+        alert("Admin data பெற முடியவில்லை: " + err.message);
+      });
+  }
+</script>
+</body>
+</html>
